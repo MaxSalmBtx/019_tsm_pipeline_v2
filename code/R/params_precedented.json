@@ -1,0 +1,6 @@
+{
+	"proposal" : ["CLDN4", "EPHA2", "MMP14"],
+	"data_commons" : "../../../000_data_commons/input/",
+	"a_target" : "CLDN4"
+}
+

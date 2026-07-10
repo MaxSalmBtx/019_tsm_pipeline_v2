@@ -1,0 +1,199 @@
+{
+  "Computational Biology & AI in Biomedicine": [
+    "Integrated metabolomic, cytotoxic, and computational investigation of Caralluma tuberculata extract in breast cancer cells",
+    "Predicting the cross-continental spread of the cassava brown streak disease epidemic in sub-Saharan Africa",
+    "Clinical drug report generation using multi-phase prompt large language models",
+    "From prediction to interpretation in computational pathology",
+    "OpenIO: An open framework for AI-native immunotherapy",
+    "Spatial biomarker discovery via interpretable semantic learning in histopathology",
+    "Mapping cell type-resolved transcriptomic profiles to patient survival in pancreatic cancer",
+    "Pathogenesis of diffuse large B cell lymphoma proteogenotypes",
+    "Harmonizing standards and resources for the medical genome",
+    "Towards the construction of a virtual yeast",
+    "Targeted enzyme discovery using metal-coordination mining",
+    "Connecting single-cell transcriptomes to projectomes in the mouse visual cortex",
+    "AI tools can speed up thinking, but evidence still comes from the lab bench",
+    "AI systems devise hypotheses and ways to test them",
+    "Single-cell four-omics with CHARM",
+    "Revisiting retinal and macular degeneration in the genomics era",
+    "Defying inflammation-driven early-onset colorectal cancer: predict, prevent, and personalize",
+    "From prediction to precision: how immunopeptidomics advances neoantigen discovery",
+    "Deciphering tumor metabolites: emerging technologies shaping clinical implications",
+    "How DNA methylation predicts response to cancer therapies",
+    "Cancer in 4D: toward Spatiotemporal Hallmark Ecosystems",
+    "Toward mutational epidemiology: using mutational signatures of environmental exposures to assess cancer risk",
+    "Epigenetic, epitranscriptomic, and metabolic control of T cell exhaustion"
+  ],
+  "Targeted Immunotherapy & ADC Development": [
+    "Targeting TROP2 in drug-tolerant persister cells delays EGFR tyrosine kinase inhibitor resistance in non-small-cell lung cancer",
+    "Targeting drug-tolerant persister cells: Let’s bring on the TROPs!",
+    "Dual tumour–myeloid targeting of glioblastoma with GPNMB CAR-T cells",
+    "TROP2 targeting reveals therapy-driven cell state dynamics in colorectal cancer",
+    "The rationale for targeting nectin-4 in pancreatic cancer",
+    "Repurposing payloads: next generation of antibody–drug conjugates",
+    "In vivo CAR T cell engineering: design principles and open questions",
+    "Driving CAR therapies beyond T cells"
+  ],
+  "Cancer Biology: Mechanisms & Microenvironment": [
+    "Vascular RhoJ Is an Effective and Selective Target for Tumor Angiogenesis and Vascular Disruption",
+    "Chronic stress unleashes an intratumor phage-fibroblast-B cell circuit to promote tumor growth",
+    "Molecular phenotypes and spatial archetypes: A new framework for cancer-associated fibroblasts",
+    "Macrophage-mediated brain-bone marrow crosstalk promotes chronic stress-induced glioma growth",
+    "Context dependency in cancer neuroscience",
+    "An epigenetic four-lane route to camouflage for cancer cells",
+    "High-plasticity oncofetal cell states in early pre-metastatic colorectal cancer",
+    "Hippo Signaling Suppresses Cell Ploidy and Tumorigenesis through Skp2",
+    "Hypoxia shapes both therapeutic response and resistance in metastatic clear cell renal cell carcinoma",
+    "Whole-genome doubling drives immune evasion by silencing antigen presentation",
+    "Steatosis shapes prognosis-defining liver metastasis heterogeneity in CRC",
+    "Liver fat steers the outcome of advanced colorectal cancer",
+    "Horizontal mitochondrial transfer and the tug-of-war between cancer cells and immune cells",
+    "The heart beats cancer",
+    "Aging: Barrier or catalyst of cancer?",
+    "Mitochondrial transfer reveals an organellar layer of cancer ecology",
+    "Condensates in fusion oncoprotein-driven leukemia: new biology and therapeutic opportunities",
+    "p53: defender of lineage fidelity and foe of plasticity in cancer and regeneration",
+    "Dissecting histological transformation",
+    "Epithelial–mesenchymal plasticity in breast cancer: from cell states to clinical vulnerability",
+    "Amino acid metabolism at the senescence–cancer interface",
+    "Epigenetic dysregulation and microenvironment remodeling in pancreatic cancer",
+    "The redox paradox in HGGs: ROS as drivers and destroyers",
+    "A lysosomal requiem for glioblastoma cells",
+    "Unexpected role of the integrated stress response in cancer immune evasion",
+    "Neural circuits in lung adenocarcinoma modulate immunosurveillance"
+  ],
+  "Cancer Immunology & Immunotherapy": [
+    "Intratumoral B cells under stress",
+    "Attack of the clones: Tracing the dynamics of innate immune cells in human cancer",
+    "STING unlocks CD4⁺ T cell immunity in pancreatic cancer",
+    "Clonal lineage tracing of innate immune cells in human cancer",
+    "Targeting tumor-intrinsic STK40 induces immune vulnerability and drives T cell reinvigoration",
+    "Dendritic cell redundancy enables priming of anti-tumor CD4+ T cells in pancreatic cancer",
+    "The impact of aging on antitumor immunity and cancer immunotherapy",
+    "IL33 in pancreatic cancer—pro- or antitumor?"
+  ],
+  "Cancer Therapeutics & Drug Resistance": [
+    "The cartography of KRAS inhibitor resistance in colorectal cancer",
+    "Concurrent genetic and non-genetic resistance mechanisms to KRAS inhibition in colorectal cancer",
+    "Casdatifan shows durable response linked to HIF-2α biology in kidney cancer",
+    "Beyond one gene, one target: Next-generation precision oncology",
+    "Targeting cyclin-dependent kinases in cancer: emerging therapeutics and clinical strategies",
+    "LGR5: from stem cell marker to therapeutic target",
+    "FGFR rearrangements: oncogenic drivers and therapeutic targets",
+    "Mesothelioma: a systemic therapy clinical trials snapshot"
+  ],
+  "Cancer Diagnostics & Biomarkers": [
+    "Advancing the applications of liquid biopsies in oncology",
+    "Platelets: the next-generation ovarian cancer biomarker?",
+    "Circulating tumor DNA in biliary tract cancers: challenges, opportunities, and clinical readiness"
+  ],
+  "Cancer Models & Research Methods": [
+    "Advancements in organoid models emulating metastatic niches",
+    "Mouse models of immune-related adverse events: progress, challenges, and opportunities",
+    "Bioengineered systems to exploit tumor microenvironment metabolism",
+    "Watching cancer begin: emerging tools to visualize the first steps of tumorigenesis"
+  ],
+  "Molecular, Cell Biology & Genetics": [
+    "Replication-stress-induced chromatin loops protect fork stability",
+    "Heat-triggered phospholipid flipping stabilizes plasma membrane fluidity",
+    "N\u2074-Acetylcytidine enhances synthetic mRNA translation yield and fidelity",
+    "Correcting congenital myasthenia-associated acetylcholine receptor defects",
+    "Daily briefing: Ovaries start a second job after menopause",
+    "Pleiotropic effects of cis-regulatory mutations",
+    "RBPscan measures protein–RNA interactions in living cells",
+    "\u03b2-catenin at the crossroads of cancer and neurodevelopment"
+  ],
+  "Gene Editing & Epigenetics": [
+    "Daily briefing: Editing the epigenome with CRISPR to treat disease",
+    "CRISPR’s next act: the companies editing the epigenome to treat disease",
+    "Base editing reveals an essential role for NANOG in human embryogenesis"
+  ],
+  "Infectious Disease & Vaccine Research": [
+    "Identification of cross-stage, cross-species malaria CD8<sup>+</sup> T cell antigens",
+    "Seeking universal malaria-vaccine targets",
+    "Vaccination elicits HIV broadly neutralizing antibodies in primates",
+    "Enhanced B cell priming induces broadly neutralizing HIV-1 apex antibodies",
+    "Ebola preparedness must start with ecosystems and before humans show symptoms"
+  ],
+  "Microbiology & Microbiome Research": [
+    "A secreted endosymbiont protein essential for colonizing host cells",
+    "Mysterious protein sets up a beneficial partnership between bacteria and insects",
+    "Pseudomyxoma peritonei and the microbiome: Emerging observations and unanswered questions",
+    "Gut microbial metabolites for potentiating cancer therapy",
+    "Microbiome: a driver of pancreatic inflammation and tumorigenesis"
+  ],
+  "Neuroscience & Neurodegenerative Disease": [
+    "Restoring cortical disinhibition improves Huntington’s disease phenotypes",
+    "Competing programs shape cortical sensorimotor–association axis development",
+    "Listening in on the human brain cells that produce speech"
+  ],
+  "Materials Science & Physics": [
+    "Backreaction of stimulated Hawking radiation in an optical analogue",
+    "Isomeric multi-hydrogen-bonding enables blue perovskite LEDs",
+    "Directly probing the carrier transfer length in 2D-material transistors",
+    "Tin perovskite transistors stabilized through volatile coordination",
+    "Dendrite initiation and deflection in biaxially stressed solid electrolytes",
+    "As transistors get smaller, electrodes must keep shrinking too",
+    "Nanodiamonds made from tiny graphene triangles",
+    "Family of magnetic field-boosted superconductors in rhombohedral graphene"
+  ],
+  "Evolutionary Biology & Ecology": [
+    "Food web complexity underlies biodiversity effects on ecosystem functioning",
+    "Urokodia sheds light on the origin of chelicerae and book gills of Chelicerata",
+    "Briefing Chat: What tickling a chimpanzee can tell us about the evolution of speech",
+    "Daily briefing: Humans and great apes giggle in the same rhythms",
+    "Oo oo, ha ha: why humans and great apes giggle alike when tickled",
+    "Genetic origins and constraints of evolutionary innovation",
+    "How evolution builds three morphs from one genome"
+  ],
+  "Science Policy, Ethics & Public Engagement": [
+    "Scientists should recognize their own political biases to build public trust",
+    "How FAIR data are helping to build trust in science",
+    "Why paying peer reviewers works, according to a journal’s editor-in-chief",
+    "Paper mill cancer studies get double the number of citations as genuine papers",
+    "The complex truth about trust in science",
+    "Six ways to put the public at the heart of science and policy",
+    "Have people stopped trusting science? The data tell a surprising story",
+    "Child online safety needs more than social-media bans",
+    "Can Rwanda sustain its rise in science and technology? Here’s what can help",
+    "Trump has big AI and quantum ambitions: this scientist’s job is to make them reality",
+    "How one US scientist is adapting to life abroad after DOGE cuts",
+    "How AI can crack open the ‘hidden curriculum’ for neurodivergent students",
+    "What’s the human cost of US research turmoil? A new film finds out",
+    "Scientists fight back against far-right plans to restrict academic freedom in Germany",
+    "Inside the new political screening that’s stalling NIH grants",
+    "US funding uncertainties threaten to sink key global oceanography projects"
+  ],
+  "Earth, Climate & Space Sciences": [
+    "Hadean bridgmanite in the source of a present-day ocean island",
+    "Aerosols and hydrocarbons in the atmosphere of a white dwarf planet",
+    "Moderate volcanic eruptions and extreme wildfires humidify the stratosphere",
+    "Europe’s record heatwave: does the continent have a new climate?"
+  ],
+  "Plant Science & Agricultural Biology": [
+    "Plant membranes shuffle lipids around to stay firm under heat stress",
+    "Coffee is under threat: how scientists are fighting to save it from extinction",
+    "Molecular integration of seasonal temperature signals in flowering time control"
+  ],
+  "Journal Administration": [
+    "Retraction Note: NSD2 targeting reverses plasticity and drug resistance in prostate cancer",
+    "Publisher Correction: In situ nanocrystal confinement for efficient blue perovskite LEDs",
+    "Subscription & copyright page",
+    "Advisory Board and Contents"
+  ],
+  "Miscellaneous / General Interest": [
+    "Togetherness: How co-operation built the world",
+    "RS-232 and other forms of grief",
+    "Early television set impresses Nature editors — but will it catch on?",
+    "Audio long read: Is the peptide craze backed by science? The promise behind the hype",
+    "The poetry of twilight and the awe-inspiring magic of eclipses: Books in brief",
+    "The surprising career parallels between footballers and researchers",
+    "I study World Cup penalty shoot-outs: they say a lot about the psychology of performance under pressure"
+  ],
+  "Computer Science & Technology": [
+    "China’s LineShine just topped the global supercomputer ranking: what you need to know"
+  ],
+  "Organic Chemistry": [
+    "Ligand-enabled distal desaturative lactonization of aliphatic acids"
+  ]
+}

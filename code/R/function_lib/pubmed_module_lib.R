@@ -517,3 +517,8 @@ get_pubtator_annotations <- function(pmids, concepts = NULL, format = "json") {
   
   return(results)
 }
+
+
+
+
+

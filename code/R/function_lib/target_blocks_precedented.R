@@ -200,6 +200,23 @@ healthy_paxdb_module <-
 	)
 
 
+###############################################################################
+## Safety: scRNA-seq from https://cellxgene.cziscience.com/gene-expression
+
+healthy_scrna <- 
+	list(
+		tar_target(cellxgene_tb, get_cellxgene(dc = params$data_commons)),
+		tar_target(cellxgene_plt, 
+			plot_cellxgene(
+				x = cellxgene_tb,
+				target = params$a_target
+			)
+		),
+		tar_target(cellxgene_svg, command = write_svg(x = cellxgene_plt, file_out = "../../output/safety_scmrna_cellxgene.svg"), format = "file")			
+	)
+
+
+
 
 ###############################################################################
 ## Opportunity
@@ -240,9 +257,9 @@ shedding_module <-
 		tar_target(blood_ms_concentration, hpa_download(url_str = "blood_ms_concentration.tsv.zip")),
 		tar_target(blood_pea_disease_de, hpa_download(url_str = "blood_pea_disease_de.tsv.zip")),
 		## --- Create plots ---
-		tar_target(blood_plt, plot_blood(x = blood_ms_concentration, y = ensembl_ids, p = param_ls, annotation = c(param_ls$positive_control_radio, consort_plt$data$SYMBOL))),
-		tar_target(blood_pea_plt, plot_pea_blood(x = blood_pea_disease_de, annotation = c(param_ls$positive_control_radio, consort_plt$data$SYMBOL))),
-		tar_target(tumour_shedding_a, command = write_svg(x = blood_plt, file_out = "../../output/tractability_shedding_a.svg", w = 16, h = 10), format = "file"),	
+		tar_target(blood_plt, plot_blood(x = blood_ms_concentration, y = all_ensgids, p = params)),
+		tar_target(tumour_shedding_a, command = write_svg(x = blood_plt, file_out = "../../output/tractability_shedding_a.svg", w = 16, h = 10), format = "file"),
+		tar_target(blood_pea_plt, plot_pea_blood(x = blood_pea_disease_de, p = params)),
 		tar_target(tumour_shedding_b, command = write_svg(x = blood_pea_plt, file_out = "../../output/tractability_shedding_b.svg", w = 16, h = 10), format = "file")	
 	)
 
@@ -269,19 +286,23 @@ subcellular_location_module <-
 # Opportunity: Competitive Intelligence 
 beacon_module <- 
 	list(
-		## --- Load data ---
-		tar_target(beacon_api, get_beacon_data(entity_type = "drugs")),
-		tar_target(beacon_trials_api, get_beacon_data(entity_type = "trials")),
 		# tar_target(beacon_ci_drug, get_beacon_data(api = "competitive-landscape", entity_type = "drugs")),
 		# tar_target(beacon_ci_trial, get_beacon_data(api = "competitive-landscape", entity_type = "trials")),		
-		## --- Create plots ---
-		tar_target(trial_plt, extract_targets(x = beacon_api, y = beacon_trials_api, z = ensembl_ids)),
-		tar_target(portfolio_beacon, extract_portfolio(x = beacon_api, y = beacon_trials_api)),
-		tar_target(full_beacon_target_tb, extract_adc_rlt_targets(x = beacon_api)),
-		tar_target(name = portfolio_xls, writexl::write_xlsx(portfolio_beacon$drugs, "../../output/portfolio_beacon.xlsx"), format = "file"),
-		tar_target(name = portfolio_plt, command = write_svg(x = portfolio_beacon$plt_b, file_out = "../../output/ci_portfolio_plt.svg", w = 32.47/2, h = 13.1/2), format = "file"),
-		tar_target(name = ci_trial_plt, command = write_svg(x = trial_plt$plt, file_out = "../../output/ci_trial_plt.svg", w = 32.47/2, h = 13.1/2), format = "file"),	
-		tar_target(name = ci_preclinical_plt, command = write_svg(x = trial_plt$plt_b, file_out = "../../output/ci_preclinical_plt.svg", w = 32.47/2, h = 13.1/2), format = "file")	
+		# ## --- Create plots ---
+		# tar_target(trial_plt, extract_targets(x = beacon_api, y = beacon_trials_api, z = ensembl_ids)),
+		# tar_target(portfolio_beacon, extract_portfolio(x = beacon_api, y = beacon_trials_api)),
+		# tar_target(full_beacon_target_tb, extract_adc_rlt_targets(x = beacon_api)),
+		# tar_target(name = portfolio_xls, writexl::write_xlsx(portfolio_beacon$drugs, "../../output/portfolio_beacon.xlsx"), format = "file"),
+		# tar_target(name = portfolio_plt, command = write_svg(x = portfolio_beacon$plt_b, file_out = "../../output/ci_portfolio_plt.svg", w = 32.47/2, h = 13.1/2), format = "file"),
+		# tar_target(name = ci_trial_plt, command = write_svg(x = trial_plt$plt, file_out = "../../output/ci_trial_plt.svg", w = 32.47/2, h = 13.1/2), format = "file"),	
+		# tar_target(name = ci_preclinical_plt, command = write_svg(x = trial_plt$plt_b, file_out = "../../output/ci_preclinical_plt.svg", w = 32.47/2, h = 13.1/2), format = "file"),	
+		## --- Create tables ---
+		tar_target(modality_tb, get_modality_tb(x = beacon_api, p = params)),
+		tar_target(modality_xls, write_xls(x = modality_tb, file_out = "../../output/opportunity_payload_pressure.xlsx"), format = "file")
+		
+		
+		
+		
 	)
 
 ###############################################################################
@@ -379,7 +400,7 @@ tumour_mrna_ab_module <-
 			plot_expression_ridge(
 				x = exp_gene_pheno_tb2,
 				keys = all_ensgids,
-				target = "CLDN4",
+				target = params$a_target,
 				plt_tumour = TRUE
 			)
 		), 
@@ -412,10 +433,12 @@ tumour_mrna_met500_module <-
 			plot_met500(
 				x = met500_tb, 
 				y = all_ensgids, 
-				id = params$a_target
+				id = params$a_target,
+				annotation = params$proposal
 			)),
 		tar_target(tumour_mrna_met500, command = write_svg(x = met500_plt$a_plt, file_out = "../../output/efficacy_met500_mrna.svg", w = 32.47/2, h = 13.1/2), format = "file"),
-		tar_target(tumour_mrna_met500_prop, command = write_svg(x = met500_plt$b_plt, file_out = "../../output/efficacy_met500_prop.svg", w = 13.1/2, h = 13.1/2), format = "file")
+		tar_target(tumour_mrna_met500_prop, command = write_svg(x = met500_plt$b_plt, file_out = "../../output/efficacy_met500_prop.svg", w = 13.1/2, h = 13.1/2), format = "file"),
+		tar_target(tumour_mrna_met500_bee, command = write_svg(x = met500_plt$c_plt, file_out = "../../output/efficacy_met500_prop_beeswarm.svg", w = 32.47/2, h = 13.1/2), format = "file")
 	)
 
 ###############################################################################
@@ -443,13 +466,15 @@ scrna_module <-
 		## --- Process data ---
 		tar_target(deg_filter, filter_deg_file(x = downloaded_file, y = all_ensgids)),
 		# Meta p-value by indication and other summaries
-		tar_target(scrna_meta, get_scrna_meta_anal(x = deg_filter, indications = sample_file))
+		tar_target(scrna_meta, get_scrna_meta_anal(x = deg_filter, indications = sample_file)),
+		tar_target(scrna_meta_forest, get_scrna_meta_forest(x = deg_filter,  indications = sample_file, target = params$a_target, file_out = "../../output/opportunity_scrna_forest.svg")),
 		## --- Create plots ---
-		# tar_target(scrna_meta_plt, plot_scrna_meta_anal(x = scrna_meta, annotation = params$proposal)),
-		# tar_target(scrna_ith_plt, plot_gesp(x = gesp_ith, annotation = params$proposal)),
-		# tar_target(name = scrna_meta_svg, command = write_svg(x = scrna_meta_plt, file_out = "../../output/scmrna_deg.svg", w = 16.28, h = 13.1), format = "file"),
-		# tar_target(name = scrna_ith_svg, command = write_svg(x = scrna_ith_plt$a_plt, file_out = "../../output/scmrna_ith.svg", w = 16.28, h = 13.1), format = "file"),
-		# tar_target(name = scrna_ith_svgb, command = write_svg(x = scrna_ith_plt$b_plt, file_out = "../../output/scmrna_ith_cldn4.svg", w = 16.28, h = 13.1), format = "file")		
+		tar_target(scrna_meta_plt, plot_scrna_meta_anal(x = scrna_meta, annotation = params$proposal)),
+		tar_target(scrna_ith_plt, plot_gesp(x = gesp_ith, ensembl_id_df = all_ensgids, annotation = params$proposal, target = params$a_target)),
+		tar_target(name = scrna_meta_svg, command = write_svg(x = scrna_meta_plt, file_out = "../../output/opportunity_scrna_deg.svg"), format = "file"),
+		tar_target(name = scrna_ith_svg, command = write_svg(x = scrna_ith_plt$a_plt, file_out = "../../output/opportunity_scrna_ith.svg", w = 32.47/2, h = 13.1/2), format = "file"),
+		tar_target(name = scrna_ith_svgb, command = write_svg(x = scrna_ith_plt$b_plt, file_out = "../../output/scmrna_ith_cldn4.svg", w = 16.28, h = 13.1), format = "file"),		
+		tar_target(name = scrna_ith_svgc, command = write_svg(x = scrna_ith_plt$c_plt, file_out = "../../output/scmrna_tme_panel.svg", w = 32.47/2, h = 13.1/2), format = "file")		
 	)
 
 
@@ -470,6 +495,12 @@ opentargets_module <-
 				precedent = reference_ensgids, 
 				highlight = query_ensgids
 			)),
+		tar_target(pmc_plt, 
+			get_pmc_plt(
+				pmc = ot_pmc_ls, 
+				highlight = query_ensgids
+		)), 	
+		tar_target(pmc_svg, command = write_svg(x = pmc_plt, file_out = "../../output/opportunity_pmc.svg"), format = "file"), 
 		tar_target(name = tumour_pmc_lit, command = write_heatmap(x = ot_pmc_plt$plt_a, file_out = "../../output/efficacy_pmc_lit.svg"), format = "file"),	
 		tar_target(ot_tract_plt, 
 			plot_ot_tract(
@@ -484,7 +515,8 @@ opentargets_module <-
 				x = ot_depmap_ls, 
 				ci = reference_targets_tb,
 				precedent = reference_ensgids, 
-				highlight = query_ensgids
+				highlight = query_ensgids,
+				use_med = FALSE
 			)),
 		tar_target(name = commercial_depmap, command = write_heatmap(x = ot_depmap_plt, file_out = "../../output/efficacy_depmap.svg"), format = "file")			
 	)

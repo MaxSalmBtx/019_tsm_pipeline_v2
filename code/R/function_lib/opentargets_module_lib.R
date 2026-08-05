@@ -20,27 +20,124 @@ query_function <- function(f, y, ...){
 
 get_open_targets_PMC_data <- function(x) {
 
-	# tar_load(ensembl_ids); x = ensembl_ids
+	## --- Load necessary libraries ---
+	library(purrr)
+	library(dplyr)
+	library(otargen)
+
+	## --- Scaffolding ---
+	# tar_load(all_ensgids); x = all_ensgids
 	queries <- 
 		x |>
 		dplyr::pull(GENEID) |>
 		unique()	
-	europePMCQuery_ls <- vector("list", length = length(queries))
-	for (i in 1:length(queries)) {
-		tmp <- otargen::europePMCQuery(ensemblId = queries[[i]], efoId = "MONDO_0004992", size = 50)
-		if (!is.null(tmp)) {
-			europePMCQuery_ls[[i]] <- 
-				tmp |>
-				dplyr::group_by(`target.id`, `disease.name`) |>
-				dplyr::summarise(n = sum(resourceScore)) |>
-				dplyr::arrange(n) 									
-		}
-	}	 
-	europePMCQuery_ls <- Filter(Negate(is.null), europePMCQuery_ls)
+	europePMCQuery_ls <- 
+		vector("list", length = length(queries))
+
+	## --- Create a "safe" version function ---
+	safe_europePMCQuery <- 
+		purrr::safely(otargen::europePMCQuery)
+
+	## --- Apply the safe function across all queries ---
+	api_results <- 
+		purrr::map(
+			queries, 
+			~ safe_europePMCQuery(
+				ensemblId = .x,
+				efoId = "MONDO_0004992",
+				size = 50
+			))
+
+	## --- Process the successful results ---
+	europePMCQuery_ls <- 
+		api_results |>
+		purrr::map("result") |>
+		purrr::compact() |> # remove all NULL elements
+		purrr::map(~ .x |>
+			dplyr::group_by(`target.id`, `disease.name`) |>
+			dplyr::summarise(n = sum(resourceScore), .groups = 'drop') |>
+			dplyr::arrange(desc(n))
+		)
+
 	out <- do.call("rbind", europePMCQuery_ls)
 		
 	return(europePMCQuery_ls)
 }
+
+
+get_pmc_plt <- function(pmc, highlight) {
+
+	## --- Scaffolding ---
+	# tar_load(ot_pmc_ls); pmc = ot_pmc_ls; tar_load(reference_targets_tb); ci = reference_targets_tb; tar_load(reference_ensgids); precedent = reference_ensgids; tar_load(query_ensgids); highlight = query_ensgids	
+
+
+	## --- Dependencies ---
+	library(ggplot2)
+	library(ComplexHeatmap)
+	library(EnsDb.Hsapiens.v86)
+	BTX_COL <- get_btx_palette()
+
+	## --- Annotate Core Indications of Interest ---
+	key_indication <- c("lung", "esophag", "gastric", "colo", "head", "panc", "breast", "bladder", "ovar", "prostate", "liver", "uterine", "sarcoma")	
+
+	to_plot <-
+		pmc |>
+		dplyr::bind_rows() |>
+		dplyr::rename("GENEID" = "target.id") |>
+		dplyr::mutate(`disease.name` = tolower(`disease.name`)) |>
+		dplyr::mutate(key_i = grepl(stringr::str_c(key_indication, collapse = "|"), `disease.name`)) 
+
+	tmp <- 
+		ensembldb::select(
+			EnsDb.Hsapiens.v86, 
+			keys = to_plot$GENEID, 
+			keytype = "GENEID", 
+			columns = c("SYMBOL", "GENEID")
+		) |>
+		dplyr::distinct()	
+		
+	to_plot <-
+		to_plot |>
+		dplyr::left_join(tmp, by = "GENEID") |>
+		dplyr::ungroup() 
+	
+	## Barplot
+	# a_plt <-
+		# to_plot |>
+		# dplyr::filter(key_i) |>
+		# #dplyr::filter(SYMBOL %in% c("ST14", "DDR1", "ITGA3", "MMP14", "CEACAM5", "NECTIN4")) |> # BUG!
+		# dplyr::filter(SYMBOL %in% highlight$SYMBOL) |> 
+		# ggplot(aes(x = `disease.name`, y = n)) +
+		# geom_bar(position="dodge", stat="identity", color = BTX_COL$blue_d_out, fill = BTX_COL$blue_d_in, alpha = 0.75) +
+		# facet_wrap(vars(SYMBOL), nrow = 1) +
+		# coord_flip() +
+		# labs(x = "", y = "Target-Indication Confidence (document score summed over indication)", 
+			# caption = glue::glue("Data: OpenTargets API, {date()}"))
+
+	## Tile plot
+	a_plt <-
+		to_plot |>
+		dplyr::filter(key_i) |>
+		#dplyr::filter(SYMBOL %in% c("ST14", "DDR1", "ITGA3", "MMP14", "CEACAM5", "NECTIN4")) |> # BUG!
+		dplyr::filter(SYMBOL %in% highlight$SYMBOL) |> 
+		ggplot(aes(x = `disease.name`, y = SYMBOL, fill = n)) +
+		geom_tile() +
+		labs(x = "", fill = "Target-Indication Confidence (document score summed over indication)", 
+			caption = glue::glue("Data: OpenTargets API, {date()}"))
+
+
+	a_plt <- 
+		stylehaven::add_logo(
+			a_plt, 
+			image = "./IMG/2k B.png", 
+			position = "left", 
+			height = 0.025
+		)
+
+	return(a_plt)
+
+}
+
 
 
 get_open_targets_hallmarks_data <- function(x) {
@@ -599,10 +696,10 @@ plot_ot_hall <- function(x, scna_annot, annotations) {
 }
 
 
-plot_ot_depmap <- function(x, ci, precedent, highlight){
+plot_ot_depmap <- function(x, ci, precedent, highlight, use_med = TRUE){
 
 	## --- Scaffolding ---
-	# tar_load(ot_depmap_ls); x = ot_depmap_ls; tar_load(reference_targets_tb); ci = reference_targets_tb; tar_load(reference_ensgids); precedent = reference_ensgids; tar_load(query_ensgids); highlight = query_ensgids
+	# tar_load(ot_depmap_ls); x = ot_depmap_ls; tar_load(reference_targets_tb); ci = reference_targets_tb; tar_load(reference_ensgids); precedent = reference_ensgids; tar_load(query_ensgids); highlight = query_ensgids; use_med = FALSE
 
 	## Prepare data -----------------------------------------------------------
 	ensgid_filter <- gene_selector(p = precedent, h = highlight, ci = ci)
@@ -611,17 +708,51 @@ plot_ot_depmap <- function(x, ci, precedent, highlight){
 	library(ggplot2)
 	library(ComplexHeatmap)
 	BTX_COL <- get_btx_palette()
+	
+	## --- Either plot median or proportion with selected cell lines ---
+	if (use_med) {
+		to_plot <- 
+			x |>
+			dplyr::group_by(diseaseFromSource, GENEID) |>
+			dplyr::summarise(m = median(geneEffect, na.rm = TRUE)) |>
+			dplyr::left_join(ensgid_filter, by = "GENEID") |>
+			dplyr::filter(!grepl("leukemia|lymphoma", diseaseFromSource, ignore.case = TRUE)) |>
+			tidyr::drop_na(SYMBOL) |>
+			dplyr::select(!GENEID) |>
+			dplyr::ungroup() |>
+			tidyr::pivot_wider(names_from = SYMBOL, values_from = m) 	
+		tealrose_heatmap <- as.character(paletteer::paletteer_c(palette = "grDevices::TealRose", direction = -1, n = 300))
+		breaks_1 <- seq(-1, 1, length.out = length(tealrose_heatmap))
+		heatmap_colors <- circlize::colorRamp2(breaks = breaks_1, colors = tealrose_heatmap)
+	}else{
+		# For indications with >=10 samples, what is the proportion of cell lines that are strongly selected against?
+		to_plot <- 
+			x |>
+			dplyr::mutate(strong_selected = geneEffect <= -1) |>
+			dplyr::group_by(diseaseFromSource, GENEID) |>
+			dplyr::summarise(
+				a = sum(strong_selected, na.rm = TRUE), 
+				b = n(),
+				m = a/b) |>
+			dplyr::left_join(ensgid_filter, by = "GENEID") |>
+			dplyr::filter(!grepl("leukemia|lymphoma", diseaseFromSource, ignore.case = TRUE)) |>
+			dplyr::filter(b >= 10) |>
+			dplyr::mutate(m = ifelse(m == 0, NA, m)) |>
+			tidyr::drop_na(SYMBOL) |>
+			dplyr::select(!GENEID) |>
+			dplyr::select(!a) |>
+			dplyr::select(!b) |>
+			dplyr::ungroup() 
+			
+		tealrose_heatmap <- as.character(paletteer::paletteer_c(palette = "grDevices::Inferno", direction = 1, n = 100))
+		breaks_1 <- quantile(to_plot$m, c(1:100/100), na.rm = TRUE)	
+		heatmap_colors <- circlize::colorRamp2(breaks = breaks_1, colors = tealrose_heatmap)
 
-	to_plot <- 
-		x |>
-		dplyr::group_by(diseaseFromSource, GENEID) |>
-		dplyr::summarise(m = median(geneEffect, na.rm = TRUE)) |>
-		dplyr::left_join(ensgid_filter, by = "GENEID") |>
-		dplyr::filter(!grepl("leukemia|lymphoma", diseaseFromSource, ignore.case = TRUE)) |>
-		tidyr::drop_na(SYMBOL) |>
-		dplyr::select(!GENEID) |>
-		dplyr::ungroup() |>
-		tidyr::pivot_wider(names_from = SYMBOL, values_from = m) 
+		to_plot <- 
+			to_plot |>
+			tidyr::pivot_wider(names_from = SYMBOL, values_from = m) 
+
+	}
 
 	# Extract matrix
 	m <- 
@@ -632,7 +763,7 @@ plot_ot_depmap <- function(x, ci, precedent, highlight){
 	rownames(m) <- to_plot$diseaseFromSource
 
 	# Reorder matrix (ranking)
-	m <- m[, order(colSums(m))]
+	m <- m[, order(colSums(m, na.rm = TRUE))]
 	
 	## --- Top target annotation ---
 	lbl_idx <- which(colnames(m) %in% highlight$SYMBOL)
@@ -649,17 +780,14 @@ plot_ot_depmap <- function(x, ci, precedent, highlight){
 	idx <- colnames(m) %in% highlight$SYMBOL
 	colnames(m)[idx] <- ""
 
-	tealrose_heatmap <- as.character(paletteer::paletteer_c(palette = "grDevices::TealRose", direction = -1, n = 300))
-	breaks_1 <- seq(-1, 1, length.out = length(tealrose_heatmap))
-	tealrose_heatmap <- circlize::colorRamp2(breaks = breaks_1, colors = tealrose_heatmap)
-	splt <- colMeans(m, na.rm = TRUE) > -0.5
+	# splt <- colMeans(m, na.rm = TRUE) > -0.5
 
 	a_plt <-
 		ComplexHeatmap::Heatmap(
 			m, 
-			col = tealrose_heatmap,
+			col = heatmap_colors,
 			cluster_columns = FALSE, 
-			column_split = splt,
+			# column_split = splt,
 			cluster_rows = TRUE, 
 			heatmap_legend_param = list(
 				title = "Gene Effect(Chronos score)",  

@@ -627,3 +627,207 @@ extract_portfolio <- function(x, y, z = c("NECTIN4", "CEACAM5", "MMP14", "EPHA2"
 }
 
 
+get_modality_tb <- function(x, p) {
+
+	# tar_load(beacon_api); x = beacon_api; tar_load(params); p = params
+
+	# drugs |>
+	# dplyr::filter(
+# `Mechanism-of-Action` %in% c("Targeted Payload Delivery", "DNA Damage (Radiation)")
+	# ) |>
+	# dplyr::count(payloads_name) |>
+	# dplyr::arrange(desc(n)) |>
+	# View()
+	
+	payload_set <- 
+		c(
+			"177-Lutetium",
+			"212-Lead",
+			"225-Actinium",
+			"MMAE",
+			"MMAF",
+			"Vedotin",
+			"Maytansine",
+			"Camptothecin Derivatives",
+			"SN-38",
+			"Calicheamicin",
+			"DM1",
+			"DM4",
+			"SN-38",
+			"Auristatin",
+			"PNU-159682",
+			"Exatecan and Analogues",
+			"DXd/DX8951 (MAAA-1181a)"
+		)
+
+	modality_dict <- 
+		readr::read_csv(
+			file.path(
+				p$data_commons, 
+				"beacon/beacon_modality_names.csv"
+			)) # TODO: Manual review needed!
+
+	## --- Date Drug was first referenced + furthest stage of development ---
+	drugs <-
+		x[, 
+		c(
+			"primaryName", 
+			"diseaseIndications",             
+			"therapeuticClasses",             
+			"targets",
+			"payloads",
+			"statuses",
+			"totalNumberOfTrials",
+			"highestPhaseOfDevelopment.name",
+			"firstReferenced"
+		)] |>
+		tidyr::unnest(therapeuticClasses, keep_empty = TRUE) |>
+		tidyr::unnest(statuses, keep_empty = TRUE, names_sep = "_") |>
+		tidyr::unnest(payloads, keep_empty = TRUE, names_sep = "_") |>
+		tidyr::unnest(diseaseIndications, keep_empty = TRUE, names_sep = "_") |>
+		tidyr::unnest(targets, keep_empty = TRUE) |>
+		dplyr::left_join(modality_dict, by = c("name" = "Therapeutic class")) |>
+		dplyr::mutate(active = !grepl("Not Active", statuses_name)) |>
+		dplyr::filter(payloads_name %in% payload_set) |>
+		dplyr::filter(`Mechanism-of-Action` %in% c("Targeted Payload Delivery", "DNA Damage (Radiation)")) |>
+		dplyr::mutate(phase = factor(highestPhaseOfDevelopment.name, level = c("U (Unknown)", "Preclinical", "Early Phase I", "1", "1/2", "2", "2/3", "3", "4"))) |>
+		dplyr::filter(!grepl("Solid Tumor", diseaseIndications)) |>
+		dplyr::filter(grepl("oma|tumor|tumour|cancer|metasta|NSCLC", diseaseIndications, ignore.case = TRUE))
+	
+	## Call to LLM to group diseaseIndications
+	# This needs to be batched or you run out of tokens
+	# Pain in the ... non-determinism leads to instability
+	# library(ellmer)
+	# 1. Retrieve the API key from the environment
+	# Sys.getenv() safely reads the variable you set in .Renviron
+	if (FALSE) {
+		gemini_api_key <- Sys.getenv("GEMINI_API_KEY")
+		# 2. Best Practice: Check if the key was found
+		if (gemini_api_key == "") {
+		  stop("Gemini API key not found. Please set the GEMINI_API_KEY environment variable.")
+		}
+		tmp <- stringr::str_c(
+				na.omit(unique(drugs$diseaseIndications)), 
+				collapse = "|"
+			) 
+		msg_prompt <- 
+			glue::glue(
+			"
+			You are a senior computational biologist at a biotech company. You are trying to semantically cluster a large list of cancer indications by the tissue or organ of origin. The output must be structured in JSON format, with the semantic cluster as the key, and the input strings in an array. Your response MUST be a single, valid JSON object and nothing else. Do not wrap the JSON in markdown backticks. You must never alter, shorten, or hallucinate any input or output. Every disease indication in the output must match its corresponding indication exactly as provided in the input. Group items into meaningful, distinct clusters. Avoid creating too many micro-clusters (1 item each) or one giant, generic cluster. Aim for descriptive, professional cluster titles.
+
+			The JSON object must have the following keys for a cluster:
+			- semantic_cluster: a string with the semantic clusters title
+			- article: an array of the input titles 
+
+			Here is the list of cancer indications, seperated by '|': {tmp}
+			"
+			)
+			
+		response_i <- ask_gemini(a_prompt = msg_prompt)
+		response_tb <- 
+			response_i |> 
+			# Convert the top-level list into a tibble with 'user' and 'data' columns
+			tibble::enframe(name = "grp", value = "data") |>
+			# Unnest the named 'data' list-column into wider columns
+			tidyr::unnest_wider(data) |>
+			# Unnest the 'skills' list-column into longer rows (one row per skill)
+			tidyr::unnest_longer(article)	
+	}else{
+		## regex is the only reliable way
+		# For now, just focus on core indications needed for ST14/DDR1/ITGA3 (time pressure)
+		codes_met500 <-
+			readr::read_csv(
+				file.path(
+					p$data_commons, 
+					"who/cancer_abbreviations.csv"
+				)) 
+		the_set <- na.omit(unique(drugs$diseaseIndications))
+		
+		output <-	
+			drugs |>
+			dplyr::mutate(key = ifelse(grepl("colon|colorectal", diseaseIndications, ignore.case = TRUE), "found-Colorectal", diseaseIndications)) |>
+			dplyr::mutate(key = ifelse(grepl("Non-Small Cell Lung|NSCLC", key, ignore.case = TRUE), "found-NSCLC", key)) |>
+			dplyr::mutate(key = ifelse(grepl("Endometrial", key, ignore.case = TRUE), "found-Endometrial", key)) |>
+			dplyr::mutate(key = ifelse(grepl("Pancreatic", key, ignore.case = TRUE), "found-Pancreatic", key)) |>
+			dplyr::mutate(key = ifelse(grepl("Prostate", key, ignore.case = TRUE), "found-Prostate", key)) |>
+			dplyr::mutate(key = ifelse(grepl("Cervical", key, ignore.case = TRUE), "found-Cervical", key)) |>
+			dplyr::mutate(key = ifelse(grepl("Head and Neck", key, ignore.case = TRUE), "found-HNSCC", key)) |>
+			dplyr::mutate(key = ifelse(grepl("Bladder|urothelial", key, ignore.case = TRUE), "found-Bladder", key)) |>
+			dplyr::mutate(key = ifelse(grepl("esophag", key, ignore.case = TRUE), "found-Esophageal", key)) |>
+			dplyr::filter(grepl("found-", key)) |>
+			dplyr::mutate(key = gsub("found-", "", key)) 
+	
+		sanity_check <-
+			output |>
+			dplyr::count(key, diseaseIndications)
+	}
+
+	## Weight counts by clinical phase (0 for preclinical)
+	test <- 
+		output |>
+		dplyr::filter(active) |>
+		dplyr::filter(phase != "U (Unknown)") |>
+		dplyr::filter(phase != "Preclinical") |>
+		dplyr::select(key, primaryName, payloads_name, phase) |>
+		dplyr::distinct() |>
+		dplyr::mutate(phase_n = as.numeric(phase) - 2)
+	
+	sanity_check <-
+		test |>
+		dplyr::filter(key == "Prostate" & payloads_name == "177-Lutetium")
+	
+	## TODO: add softmax option
+	out <-	
+		test |>
+		dplyr::group_by(key, payloads_name) |>
+		dplyr::summarise(
+			score = sum(as.numeric(phase_n))
+		) |>
+		tidyr::pivot_wider(names_from = payloads_name, values_from = score)
+	return(out)
+}
+
+
+
+## --- Ask Gemini ---
+
+
+ask_gemini <- function(a_prompt) {
+	library(httr2)
+	library(jsonlite)
+
+	# --- 1. Setup Your Request Details ---
+	api_url <- 
+		paste0(
+			"https://generativelanguage.googleapis.com/v1beta/models/",
+			"gemini-2.5-flash",
+			":generateContent"
+		)
+	# --- 3. Build and Send the HTTP Request ---
+	# Construct the request body, telling the API to use JSON mode.
+	req_body <- list(
+	  contents = list(
+		parts = list(
+		  list(text = a_prompt)
+		)
+	  ),
+	  generationConfig = list(
+		response_mime_type = "application/json" # This is the key to enabling JSON mode
+	  )
+	)
+
+	# Create and perform the request with httr2
+	resp <- request(api_url) |>
+	  req_url_query(key = gemini_api_key) |>
+	  req_headers("Content-Type" = "application/json") |>
+	  req_body_json(req_body) |>
+	  req_perform()
+	# The response body is already JSON, so we parse it directly
+	response_body <- resp_body_json(resp)
+	# The actual content is a string inside the response, so we parse it again
+	out <- fromJSON(response_body$candidates[[1]]$content$parts[[1]]$text)
+
+	return(out)
+
+} 
+

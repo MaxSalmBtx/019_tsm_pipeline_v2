@@ -556,7 +556,7 @@ get_enspid <- function(x) {
 get_ensembl_ids <- function(x) {
 
 	# Convert from gene.symbol to ensembl.gene
-	logger::log_warn("Old version of ENSEMBL being used by get_ensembl_ids()")
+	logger::log_warn("Old version of ENSEMBL being used by get_ensembl_ids(); update to biomart when back online")
 	library(EnsDb.Hsapiens.v86)
 	output <- 
 		ensembldb::select(
@@ -565,7 +565,8 @@ get_ensembl_ids <- function(x) {
 			keytype = "SYMBOL", 
 			columns = c("SYMBOL", "GENEID")
 		) |>
-		dplyr::distinct()
+		dplyr::distinct() |>
+		dplyr::filter(grepl("ENSG", GENEID))
 
 	# Test outupt
 	if(all(x %in% output$SYMBOL)) {
@@ -868,4 +869,29 @@ write_xls <- function(x, file_out) {
 	writexl::write_xlsx(x, path = file_out,  col_names = TRUE)
 
 	return(file_out)
+}
+
+
+
+
+#' Generate a named list of bolded R expressions for plot labels.
+#'
+#' @param names_vec A character vector of names to be turned into labels.
+#' @return A named list where each element is an expression of the form
+#'   `expression(bold(NAME))`.
+#'
+#' @examples
+#' my_genes <- c("CLDN4", "EPHA2", "MMP14")
+#' generate_bold_labels(my_genes)
+generate_bold_labels <- function(names_vec) {
+ 
+	library(purrr)
+	library(rlang)
+	# Use purrr::map to apply a function to each name in the vector.
+	# The rlang::expr() and `!!` (bang-bang) operator are used for
+	# metaprogramming to safely create the expression.
+	labels <- map(names_vec, ~ expr(bold(!!..1)))
+	# Set the names of the list to be the original names
+	names(labels) <- names_vec
+	return(labels)
 }

@@ -1,6 +1,6 @@
-plot_blood <- function(x, y, p, annotation) {
+plot_blood <- function(x, y, p) {
 
-	# tar_load(blood_ms_concentration); x = blood_ms_concentration; tar_load(ensembl_ids); annotations = ensembl_ids; tar_load(param_ls); p = param_ls; annotation = c(param_ls$positive_control_radio, consort_plt$data$SYMBOL)
+	# tar_load(blood_ms_concentration); x = blood_ms_concentration; tar_load(all_ensgids); y = all_ensgids; tar_load(params); p = params
 
 	library(ggplot2)
 	library(sysfonts)
@@ -21,29 +21,18 @@ plot_blood <- function(x, y, p, annotation) {
 		plot.caption = element_text(family = "opensans", size = 8, margin = margin(t = 10), color = "grey70", hjust = 0)
 	  )
 	  
-	annot <- 
-		y |>
-		dplyr::select(GENEID, SYMBOL) |>
-		dplyr::distinct() 
-
 	to_plot <-
 		x |>
-		dplyr::left_join(annot, by = c("ENSG ID" = "GENEID")) |> 
+		dplyr::left_join(y, by = c("ENSG ID" = "GENEID")) |> 
 		dplyr::filter(!is.na(`Conc [pg/L]`)) |>
-		dplyr::left_join(stack(p), by = c("Gene" = "values")) 
+		dplyr::mutate(lbl = ifelse(SYMBOL %in% p$proposal, SYMBOL, ""))
 	ticks <-
 		to_plot |>
-		dplyr::filter(Gene %in% annotation) 
+		dplyr::filter(lbl != "") |>
+		dplyr::distinct()
+		
 	## BTX palette
 	BTX_COL <- get_btx_palette()
-	cols <-
-		c(
-			"amplicon" = BTX_COL$green_out,             
-			"portfolio" = BTX_COL$blue_d_in,             
-			"positive_control_adc" = BTX_COL$blue_d_out, 
-			"positive_control_radio" = BTX_COL$blue_l_out,
-			"additional_targets" = BTX_COL$pink_out 
-		)
 
 	a_plt <-
 		to_plot |>
@@ -56,7 +45,6 @@ plot_blood <- function(x, y, p, annotation) {
 			) + 
 			geom_point(data = ticks, aes(y = 0, x = `Conc [pg/L]`)) +
 			ggrepel::geom_text_repel(data = ticks, aes(y = 0, x = `Conc [pg/L]`, label = SYMBOL), size = 3.5) +
-			scale_colour_manual(values = cols) +
 			theme(
 				legend.position = "none",
 				plot.background = element_rect(color = NA, fill = "grey97")
@@ -80,9 +68,9 @@ plot_blood <- function(x, y, p, annotation) {
 
 }
 
-plot_pea_blood <- function(x, annotation) {
+plot_pea_blood <- function(x, p) {
 
-	# tar_load(blood_pea_disease_de); x = blood_pea_disease_de; 
+	# tar_load(blood_pea_disease_de); x = blood_pea_disease_de; p = params
 
 	library(ggplot2)
 	library(sysfonts)
@@ -103,10 +91,10 @@ plot_pea_blood <- function(x, annotation) {
 		plot.caption = element_text(family = "opensans", size = 8, margin = margin(t = 10), color = "grey70", hjust = 0)
 	  )
 	  
-	# Select significant gene-disease pairs (cancer only), amplicon genes only
+	# Select significant gene-disease pairs (cancer only), proposal genes only
 	to_plot <-
 		x |>
-		dplyr::filter(`Gene` %in% annotation) |>
+		dplyr::filter(`Gene` %in% p$proposal) |>
 		dplyr::filter(`p-value adjusted` <= 0.05) |>
 		dplyr::arrange(`p-value adjusted`) |>
 		dplyr::select(-`ENSG ID`) |>
@@ -121,7 +109,7 @@ plot_pea_blood <- function(x, annotation) {
 
 
 	# palettes_d_names |>
-	# dplyr::filter(length == length(unique(to_plot$Gene))) |> View()
+	# dplyr::filter(length >= length(unique(to_plot$Gene))) |> View()
 		
 	a_plt <-
 		to_plot |>

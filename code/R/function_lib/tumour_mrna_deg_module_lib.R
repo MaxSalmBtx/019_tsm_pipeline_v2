@@ -892,10 +892,10 @@ ucsc_met500_download <- function(annotations) {
 }
 
 
-plot_met500 <- function(x, y, id) {
+plot_met500 <- function(x, y, id, annotation) {
 
 	## --- Scaffolding ---
-	# tar_load(met500_tb); x = met500_tb; tar_load(all_ensgids); y = all_ensgids;  id =  "CLDN4"
+	# tar_load(met500_tb); x = met500_tb; tar_load(all_ensgids); y = all_ensgids;  id =  "ST14"
 
 	## --- Dependencies ---
 	library(ggplot2)
@@ -1029,8 +1029,58 @@ plot_met500 <- function(x, y, id) {
 			image = "./IMG/2k B.png", 
 			position = "right", 
 			height = 0.025
-		)	
-	return(list(a_plt = a_plt, b_plt = b_plt))	
+		)
+	
+	## --- Beeswarm of panel ---
+
+	all_cols <- 
+		paletteer::palettes_d_names |>
+		dplyr::filter(length >= length(unique(to_plot$cohort))) |>
+		dplyr::filter(type == "qualitative")
+			
+	library(ggbeeswarm)
+	c_plt <-
+		to_plot |>
+		dplyr::filter(SYMBOL %in% annotation) |>
+		dplyr::mutate(lbl = ifelse(prop_expressed < 1, cohort, "")) |>
+		ggplot(aes(y = SYMBOL, x = prop_expressed, label = lbl)) +
+		ggbeeswarm::geom_quasirandom(aes(fill = cohort, color = cohort), orientation = 'y', alpha = 0.75, shape = 21, size = 2) +
+		# geom_point(alpha = 0.75) + 
+		stat_summary(
+			#orientation = "y",
+			fun = "median",      # Specify the function to compute
+			geom = "point",        # Use a point for the geometry
+			shape = 124,            # Shape 95 is a horizontal bar
+			size = 4,             # Make the bar thick and visible
+			color = "black"          # Use a distinct color
+		) +
+		ggrepel::geom_text_repel(size = 3.5, max.overlaps = Inf) +
+		paletteer::scale_color_paletteer_d("khroma::discreterainbow") +
+		paletteer::scale_fill_paletteer_d("khroma::discreterainbow") +
+		labs(
+			title = glue::glue("Loss of expression in metastatic samples"),
+			caption = "Data: MET500, Nature. 2017 Aug 17;548(7667):297-303. doi: 10.1038/nature23306.",
+			x = "Proportion of samples target is expressed in (0-1)",
+			y = "",
+			color = "Cancer type",
+			fill = "Cancer type" 
+		) +
+		scale_y_discrete(
+			labels = generate_bold_labels(id)
+		) + 
+		theme_minimal() +
+		theme(
+			axis.text.x = element_text(angle = 45, hjust = 1),
+			legend.position = "top"
+		)
+	c_plt <- 
+		stylehaven::add_logo(
+			c_plt, 
+			image = "./IMG/2k B.png", 
+			position = "left", 
+			height = 0.025
+		)
+	return(list(a_plt = a_plt, b_plt = b_plt, c_plt = c_plt))	
 
 }
 

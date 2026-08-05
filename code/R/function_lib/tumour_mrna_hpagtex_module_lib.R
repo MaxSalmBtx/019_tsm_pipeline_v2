@@ -175,7 +175,7 @@ get_hpa_gtex_plt <- function(x, y, annotation, ebrt, ci) {
 		)		
 
 	## --- Convert into a single tile, and use bivariate colour palette
-	a <- ifelse(biclass$`Gene name` %in% annotation$SYMBOL, "blue", "black") # BUG
+	# a <- ifelse(biclass$`Gene name` %in% annotation$SYMBOL, "blue", "black") # BUG
 	clinical_stage <-
 		ci |>
 		dplyr::filter(phase %in% c("2/3", "3", "4")) |>
@@ -194,17 +194,24 @@ get_hpa_gtex_plt <- function(x, y, annotation, ebrt, ci) {
 		theme_minimal() +
 		theme(
 			legend.position = "none", 
-			axis.text.x = element_text(angle = 45, hjust = 1, colour = a)) +
+			axis.text.x = element_text(angle = 45, hjust = 1)) +
 		labs(
 			x = "",
 			y = "",
 			caption = "Data: Human Protein Atlas"
 		) +
 		scale_x_discrete(
-			labels = c("CLDN4" = expression(bold(CLDN4)), parse=TRUE)
+			labels = 
+				c("ST14" = expression(bold(ST14)), 
+				"DDR1" = expression(bold(DDR1)),
+				"ITGA3" = expression(bold(ITGA3)),
+				parse = TRUE)
 		) +
 		scale_y_discrete(
-			labels = c("kidney" = expression(bold(kidney)), parse=TRUE)
+			labels = 
+				c("kidney" = expression(bold(kidney)), 
+				"salivary gland" = expression(bold(`salivary gland`)),
+				parse=TRUE)
 		) 		
 		
 	## --- Create the bivariate legend object ---

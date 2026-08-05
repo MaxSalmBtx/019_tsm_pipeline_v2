@@ -2,14 +2,17 @@ gene_selector <- function(p, h, ci) {
 	## --- Merge requests ---
 	ensgid_filter <- 
 		dplyr::bind_rows(p, h) 
+	## Filter to remove pre-clinical targets from precedent
 	# By definition, anything in Ph.2 and above has a safety profile in humans
 	ci_filter <- 
 		ci |>
 		dplyr::filter(phase %in% c("Preclinical", "Early Phase I", "1")) |>
 		dplyr::pull(SYMBOL)
+		
+	##	Filter the input SYMBOL | ENSGID table(keeping anything in h)	
 	ensgid_filter <- 
 		ensgid_filter |>
-		dplyr::mutate(remove_me = SYMBOL %in% ci_filter) |>
+		dplyr::mutate(remove_me = SYMBOL %in% ci_filter & !(SYMBOL %in% h$SYMBOL)) |>
 		dplyr::filter(!remove_me) |>
 		dplyr::select(!remove_me) |>
 		dplyr::filter(grepl("ENSG", GENEID)) |>

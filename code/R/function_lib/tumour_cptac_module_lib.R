@@ -683,7 +683,7 @@ plot_cptac_ibaq_density <- function(x, gene_filter, is_density = TRUE) {
 ## Plot mirrored density plots for iBAQ/copynumber (tumour/normal)
 plot_cptac_ibaq_mirror <- function(x, gene_filter) {
 
-	# tar_load(cptac_ibaq); x = cptac_ibaq; gene_filter = c("LY6K", "MUC3A", "S100A14", "IGFBP3","SRPRB",  "PKP1");
+	# tar_load(cptac_ibaq); x = cptac_ibaq; gene_filter =  c("EPHA2", "MMP14", "CLDN4", "CEACAM5", "ERRB2", "FAP")
 
 	library(ggplot2)
 
@@ -762,6 +762,107 @@ plot_cptac_ibaq_mirror <- function(x, gene_filter) {
 	
 }
 
+
+
+## Compare values for two targets for iBAQ/copynumber (tumour/normal)
+plot_cptac_ibaq_mirror <- function(x, gene_filter) {
+
+	# tar_load(cptac_ibaq); x = cptac_ibaq; gene_filter =  c("ST14", "CEACAM5")
+
+	library(ggplot2)
+	library(ggExtra)
+
+	merged_tb <-
+		x |>
+		dplyr::filter(SYMBOL %in% gene_filter) |>
+		tidyr::drop_na(copy_number) |>
+		dplyr::mutate(log10cn = log10(`copy_number` + 1)) |>
+		# dplyr::mutate(Tissue = ifelse(is.na(Tissue) & grepl("^T", Tumor), "Tumor", Tissue)) |>
+		# dplyr::mutate(Tissue = ifelse(is.na(Tissue) & grepl("^N", Tumor), "Normal", Tissue)) |>
+		dplyr::mutate(data_t = ifelse(Tissue == "Tumor", log10cn, NA)) |>
+		dplyr::mutate(data_n = ifelse(Tissue == "Normal", log10cn, NA)) |>
+		dplyr::mutate(
+			Cancer = 
+				dplyr::case_match(
+					Cancer,
+					"ucec" ~ "Endometrial Cancer",
+					"lscc" ~ "Lung Squamous Cell Carcinoma",
+					"luad" ~ "Lung Adenocarcinoma",
+					"hnscc" ~ "Head and Neck Cancer",
+					"ccrcc" ~ "Renal Cancer",
+					"pda" ~ "Pancreatic Cancer",
+					"coad" ~ "Colon Cancer",
+					"ov" ~ "Ovarian Cancer",
+					"gbm" ~ "Glioblastoma",
+					"brca" ~ "Breast Cancer",
+					.default = "Cancer"
+				)
+		) 
+
+	tumour_tb <-
+		merged_tb |>
+		dplyr::filter(Tissue == "Tumor") |>
+		tidyr::drop_na(data_t) |>
+		dplyr::mutate(sample_id = str_sub(Tumor, 2))
+
+	normal_tb <-
+		merged_tb |>
+		dplyr::filter(Tissue == "Normal") |>
+		tidyr::drop_na(data_n) |>
+		dplyr::mutate(sample_id = str_sub(Tumor, 2))
+	
+	to_plot <-
+		dplyr::left_join(normal_tb, tumour_tb, by = c("Cancer", "sample_id", "SYMBOL"), suffix = c(".n", ".t"))
+
+	msg <- glue::glue("Data: CPTAC, re-processed by Wang et al. Assumes a total protein count per cell of 2x10^9.")	
+	
+	# General Tumour vs Normal distributions
+	eda_1 <-
+		to_plot |>
+		tidyr::drop_na(log10cn.n, log10cn.t) |>
+		ggplot(aes(x = log10cn.n, y = log10cn.t, fill = SYMBOL, color = SYMBOL)) +
+		geom_point() +
+		theme_minimal() +
+		facet_wrap(vars(Cancer)) 
+	# ggMarginal(eda_1, type = "boxplot") # Can't use factets
+
+	# Do distributions overlap?
+	eda_3 <-
+		to_plot |>
+		dplyr::select(Cancer, sample_id, SYMBOL, log10cn.t) |>
+		tidyr::drop_na(log10cn.t) |>
+		ggplot(aes(x = Cancer, y = log10cn.t, fill = SYMBOL, color = SYMBOL)) +
+		geom_boxplot() 
+
+	# Do distributions correlate?
+	eda_2 <-
+		to_plot |>
+		dplyr::select(Cancer, sample_id, SYMBOL, log10cn.t) |>
+		tidyr::pivot_wider(names_from = SYMBOL, values_from = log10cn.t) |>
+		tidyr::drop_na(CEACAM5, ST14) |>
+		ggplot(aes(x = CEACAM5, y = ST14, fill = Cancer, color = Cancer)) +
+		geom_point() +
+		facet_wrap(vars(Cancer)) +
+		geom_smooth(method = "lm", se = TRUE) +
+		ggpubr::stat_cor(method = "pearson") +
+		paletteer::scale_color_paletteer_d("ggsci::nrc_npg") +
+		paletteer::scale_fill_paletteer_d("ggsci::nrc_npg") +
+		theme(legend.position = "none") +
+		labs(x = "CEACAM5 (copy number, log10 scale)", y = "ST14 (copy number, log10 scale)", caption = msg)
+
+	# What proportion of samples have a higher expression level?
+	eda_4 <-
+		to_plot |>
+		dplyr::select(Cancer, sample_id, SYMBOL, log10cn.t) |>
+		tidyr::pivot_wider(names_from = SYMBOL, values_from = log10cn.t) |>
+		tidyr::drop_na(CEACAM5, ST14) |>
+		dplyr::group_by(Cancer) |>
+		dplyr::summarise(prop = sum(CEACAM5 > ST14) / n() )
+
+		
+	return(eda_2)
+	
+}
 
 
 ## Test rank differences between targets

@@ -79,5 +79,8 @@ list(
 	tumour_cptac_deg_module,
 	tumour_mrna_ab_module,
 	tumour_mrna_met500_module,
-	scrna_module
+	scrna_module,
+	healthy_scrna,
+	shedding_module,
+	beacon_module
 )

@@ -243,6 +243,16 @@ get_scrna_meta_anal <- function(x, indications) {
 		dplyr::select(`Cancer Type`, `Sample ID`, `Sample Type`) |>
 		dplyr::filter(`Sample Type` == "Tumour")
 
+	## --- Sanity check --- 
+	# tmp_plt <-
+		# x |>
+		# dplyr::filter(sample_id %in% sample_annot$`Sample ID`) |>
+		# dplyr::filter(SYMBOL == "CLDN4") |>
+		# dplyr::left_join(sample_annot, by = c("sample_id" = "Sample ID")) |>
+		# ggplot(aes(x = reorder(`Cancer Type`, avg_logFC, FUN = median), y = avg_logFC)) +
+		# geom_boxplot(alpha = 0.75) +
+		# theme(axis.text.x = element_text(angle = 45, vjust = 0.5, hjust=1)) 
+	
 	## --- Calculate Standard Error ---
 	# The random-effects model requires the variance or standard error (SE) of the effect size (logFC).
 	# we can estimate SE from the logFC and p-value, assuming the p-value was calculated using a Wald test based on a Z score. N.B. qnomrm() takes a probability (an area under the curve) and gives you back the corresponding Z-score (the quantile).
@@ -320,9 +330,9 @@ get_scrna_meta_anal <- function(x, indications) {
 }
 
 
-get_scrna_meta_forest <- function(x, indications, target) {
+get_scrna_meta_forest <- function(x, indications, target, file_out) {
 
-	# tar_load(deg_filter); x = deg_filter; tar_load(sample_file); indications = sample_file; target = "ERBB2"
+	# tar_load(deg_filter); x = deg_filter; tar_load(sample_file); indications = sample_file; target = "CLDN4"
 
 	## --- Dependencies ---
 	library(tidyverse)
@@ -367,6 +377,11 @@ get_scrna_meta_forest <- function(x, indications, target) {
 			meta_model = map(data, ~ rma(yi = log2FoldChange, sei = se, data = .x, method = "REML"))
 		)
 
+	meta_analysis_design <- 
+		de_data_with_se |>
+		dplyr::count(indication) |>
+		dplyr::arrange(desc(n))
+
 	## --- Extract and Summarize Results 
 	meta_summary <- 
 		meta_analysis_results |>
@@ -393,12 +408,32 @@ get_scrna_meta_forest <- function(x, indications, target) {
 		)
 
 	
-	
-	
-	
-	return(out)
+	top_gene_model_to_plot <- 
+		meta_summary |>
+		dplyr::filter(indication %in% c("Pancreatic Ductal Adenocarcinoma", "Colorectal Cancer", "Lung Squamous Cell Carcinoma")[2]) |>
+		# Join back to your original nested meta-analysis results
+		dplyr::left_join(meta_analysis_results, by = c("indication", "SYMBOL")) |>
+		# Pull the actual model object from the list-column
+		dplyr::pull(meta_model) |>
+		# The result is a list, so we take the first element
+		purrr::pluck(1)
 
+	# The forest() function takes the 'rma' object directly.
+	svglite::svglite(file_out, width = 13.1, height = 13.1)
+	forest(
+		top_gene_model_to_plot,
+		slab = top_gene_model_to_plot$data$sample_id, # Use sample_id for study labels
+		showweights = TRUE,
+		shade = TRUE,
+		xlab = "Log2 Fold Change",
+		header = c("Patient Sample", "Weight"),
+		main = target
+	)
+	invisible(dev.off())
+	
+	return(file_out)
 }
+	
 
 
 
@@ -429,19 +464,19 @@ replace_inf_with_max <- function(x) {
 }
 
 plot_scrna_meta_anal <- function(x, annotation) {
-	# tar_load(scrna_meta); x = scrna_meta; tar_load(consort_plt); annotation = consort_plt$data; 
+	# tar_load(scrna_meta); x = scrna_meta; tar_load(params); annotation = params$proposal; 
 	
 	## --- Dependencies ---
 	library(dplyr)
 	library(ggplot2)
+	library(ggtext)
 
 	## --- Data munging ---
 	to_plot <-
 		x |>
 		dplyr::ungroup() |>
 		dplyr::filter(meta_p_adj <= 0.05) |>
-		dplyr::mutate(logp = replace_inf_with_max(-log10(meta_p_adj))) |>
-		dplyr::mutate(hard_filter = ifelse(SYMBOL %in% annotation$SYMBOL, "Filters: pass", "Filters: fail"))
+		dplyr::mutate(logp = replace_inf_with_max(-log10(meta_p_adj))) 
 		
 	symbol_order <-
 		to_plot |>
@@ -451,15 +486,13 @@ plot_scrna_meta_anal <- function(x, annotation) {
 
 	to_plot <-
 		to_plot |>
-		dplyr::mutate(SYMBOL = factor(SYMBOL, levels = symbol_order$SYMBOL))
-
-
+		dplyr::mutate(SYMBOL = factor(SYMBOL, levels = symbol_order$SYMBOL)) 
+		
 	## --- Create the bubble plot ---
 	a_plt <-
 		to_plot |>
 		ggplot(aes(y = indication, x = SYMBOL, size = summary_log2FC, fill = logp, color = logp)) +
 		geom_point(alpha = 0.7) + 
-		facet_wrap(vars(hard_filter), scales = "free_x") +
 		scale_size(
 			name = "Fold change (log2)", 
              range = c(2, 12)
@@ -476,8 +509,13 @@ plot_scrna_meta_anal <- function(x, annotation) {
 		) +
 		theme_minimal() +
 		theme(
-			axis.text.x = element_text(angle = 45, hjust = 1)
-		)
+			axis.text.x = element_text(angle = 45, hjust = 1, size = 16),
+			axis.text.y = element_text(size = 20)
+			) +
+		scale_x_discrete(
+			labels = generate_bold_labels(annotation)
+		) 
+			
 	a_plt <- 
 		stylehaven::add_logo(
 			a_plt, 
@@ -485,14 +523,14 @@ plot_scrna_meta_anal <- function(x, annotation) {
 			position = "left", 
 			height = 0.025
 		)
-	return(a_plt)
-
+	return(a_plt) 
+	
 }
 
-plot_gesp <- function(x = gesp_ith, ensembl_id_df, annotation = consort_plt$data) {
+plot_gesp <- function(x = gesp_ith, ensembl_id_df, annotation, target) {
 
 	## --- Scaffolding ---
-	# tar_load(gesp_ith); x = gesp_ith; tar_load(consort_plt); annotation = consort_plt$data; tar_load(ensembl_ids); ensembl_id_df = ensembl_ids
+	# tar_load(gesp_ith); x = gesp_ith; tar_load(params); annotation = params$proposal; tar_load(all_ensgids); ensembl_id_df = all_ensgids; target = "ST14"
 	
 	## --- Dependencies ---
 	library(ggplot2)
@@ -514,8 +552,7 @@ plot_gesp <- function(x = gesp_ith, ensembl_id_df, annotation = consort_plt$data
 
 	to_plot <-
 		to_plot |>
-		dplyr::mutate(SYMBOL = factor(SYMBOL, levels = symbol_order$SYMBOL)) |>
-		dplyr::mutate(hard_filter = ifelse(SYMBOL %in% annotation$SYMBOL, "Filters: pass", "Filters: fail"))		
+		dplyr::mutate(SYMBOL = factor(SYMBOL, levels = symbol_order$SYMBOL)) 	
 	
 	## --- Plotting ---
 	## Indications
@@ -524,7 +561,6 @@ plot_gesp <- function(x = gesp_ith, ensembl_id_df, annotation = consort_plt$data
 		dplyr::filter(cell_type == "Tumor") |>
 		ggplot(aes(y = indication, x = SYMBOL, size = percentage_cells_positive, fill = percentage_cells_positive, color = percentage_cells_positive)) +
 		geom_point(alpha = 0.7) + 
-		facet_wrap(vars(hard_filter), scales = "free_x") +
 		scale_size(
 			name = "Percentage of tumour cells positive for target", 
              range = c(2, 12)
@@ -542,7 +578,10 @@ plot_gesp <- function(x = gesp_ith, ensembl_id_df, annotation = consort_plt$data
 		theme_minimal() +
 		theme(
 			axis.text.x = element_text(angle = 45, hjust = 1)
-		)
+		) +
+		scale_x_discrete(
+			labels = generate_bold_labels(annotation)
+		) 
 	a_plt <- 
 		stylehaven::add_logo(
 			a_plt, 
@@ -551,10 +590,10 @@ plot_gesp <- function(x = gesp_ith, ensembl_id_df, annotation = consort_plt$data
 			height = 0.025
 		)
 		
-	## CLDN4
+	## Focus target
 	b_plt <-
 		to_plot |>
-		dplyr::filter(SYMBOL == "CLDN4") |>
+		dplyr::filter(SYMBOL == target) |>
 		ggplot(aes(y = indication, x = cell_type, size = percentage_cells_positive, fill = percentage_cells_positive, color = percentage_cells_positive)) +
 		geom_point(alpha = 0.7) + 
 		scale_size(
@@ -564,7 +603,7 @@ plot_gesp <- function(x = gesp_ith, ensembl_id_df, annotation = consort_plt$data
 		paletteer::scale_fill_paletteer_c("grDevices::TealRose", direction = -1) + 
 		paletteer::scale_color_paletteer_c("grDevices::TealRose", direction = -1) +
 		labs(
-			title = "Target intra-tumour heterogeneity: CLDN4",
+			title = glue::glue("Target intra-tumour heterogeneity: {target}"),
 			caption = "Data: scRNA-seq datasets in The Cancer Surfaceome Atlas",
 			x = "",
 			y = "",
@@ -583,7 +622,273 @@ plot_gesp <- function(x = gesp_ith, ensembl_id_df, annotation = consort_plt$data
 			position = "left", 
 			height = 0.025
 		)
-		
-	return(list(a_plt = a_plt, b_plt = b_plt))
+	
+	## Beeswarm for annotation set
+	library(ggbeeswarm)
+	c_plt <-
+		to_plot |>
+		dplyr::filter(SYMBOL %in% annotation) |>
+		ggplot(aes(y = cell_type, x = percentage_cells_positive)) +
+		ggbeeswarm::geom_quasirandom(aes(fill = indication, color = indication), orientation = 'y', alpha = 0.75, shape = 21, size = 2) +
+		# geom_point(alpha = 0.75) + 
+		stat_summary(
+			#orientation = "y",
+			fun = "median",      # Specify the function to compute
+			geom = "point",        # Use a point for the geometry
+			shape = 124,            # Shape 95 is a horizontal bar
+			size = 4,             # Make the bar thick and visible
+			color = "black"          # Use a distinct color
+		) +
+		facet_wrap(vars(SYMBOL)) +
+		paletteer::scale_color_paletteer_d("MoMAColors::Warhol") +
+		paletteer::scale_fill_paletteer_d("MoMAColors::Warhol") +
+		labs(
+			title = glue::glue("Target intra-tumour heterogeneity"),
+			caption = "Data: scRNA-seq datasets in The Cancer Surfaceome Atlas",
+			x = "Percentage cells positive",
+			y = "",
+			color = "Cancer type",
+			fill = "Cancer type" 
+		) +
+		scale_y_discrete(
+			labels = generate_bold_labels("Tumor")
+		) + 
+		theme_minimal() +
+		theme(
+			axis.text.x = element_text(angle = 45, hjust = 1),
+			legend.position = "top"
+		)
+	c_plt <- 
+		stylehaven::add_logo(
+			c_plt, 
+			image = "./IMG/2k B.png", 
+			position = "left", 
+			height = 0.025
+		)
+
+	return(list(a_plt = a_plt, b_plt = b_plt, c_plt = c_plt))
 
 }
+
+
+##############################################################################
+### cellxgene
+
+get_cellxgene <- function(dc) {
+
+	## This is a manual download (for now) due to infrastructure challenges
+	## https://cellxgene.cziscience.com/gene-expression
+	# TODO: use library(cellxgene.census)
+
+
+	# tar_load(params); dc = params$data_commons
+
+	input <-
+		readr::read_csv(file.path(dc, "cellxgene/CELLxGENE_gene_expression_071426.csv"), comment = "#")
+
+	return(input)
+}
+
+
+plot_cellxgene <- function(x, target) {
+
+	# tar_load(cellxgene_tb); x = cellxgene_tb; target = "CLDN4" 
+
+	## --- Dependencies ---
+	library(dplyr)
+	library(ggplot2)
+
+	## --- Data munging ---
+	tmp <- x$`Number of Cells Expressing Genes`/ x$`Cell Count` 	
+	to_plot <-
+		x |>
+		dplyr::rename("SYMBOL" = "Gene Symbol") |>
+		dplyr::mutate(prop = tmp)
+		
+	symbol_order <-
+		to_plot |>
+		dplyr::group_by(SYMBOL) |>
+		dplyr::summarise(n = sum(prop, na.rm = TRUE)) |>
+		dplyr::arrange(n)
+
+	to_plot <-
+		to_plot |>
+		dplyr::mutate(SYMBOL = factor(SYMBOL, levels = symbol_order$SYMBOL)) 
+
+	# Reorder tissues by max expression level 
+	tissue_order <-
+		to_plot |>
+		dplyr::filter(SYMBOL == target) |>
+		dplyr::arrange(prop) 
+	to_plot <-
+		to_plot |>
+		dplyr::mutate(Tissue = factor(Tissue, levels = tissue_order$Tissue)) 		
+	## --- Create the bubble plot ---
+	a_plt <-
+		to_plot |>
+		ggplot(aes(y = SYMBOL, x = Tissue, size = prop, fill = `Expression, Scaled`, color = `Expression, Scaled`)) +
+		geom_point(alpha = 0.75) + 
+		scale_size(
+			name = "Proportion of Cells Expressing Gene", 
+             range = c(2, 12)
+		) +      # Control the min and max bubble size
+		paletteer::scale_fill_paletteer_c("grDevices::Mako", direction = -1) + 
+		paletteer::scale_color_paletteer_c("grDevices::Mako", direction = -1) +
+		labs(
+			title = "Single-cell expression in healthy tissues",
+			caption = "Data: https://cellxgene.cziscience.com/gene-expression",
+			x = "",
+			y = "",
+			color = "Expression (scaled)",
+			fill = "Expression (scaled)" 
+		) +
+		theme_minimal() +
+		theme(
+			axis.text.x = element_text(angle = 45, hjust = 1, size = 16),
+			axis.text.y = element_text(size = 20)
+			) +
+		scale_y_discrete(
+			labels = 
+				c(
+					"CLDN4" = expression(bold(CLDN4)), 
+					parse = TRUE
+				)
+		) 
+			
+	a_plt <- 
+		stylehaven::add_logo(
+			a_plt, 
+			image = "./IMG/2k B.png", 
+			position = "left", 
+			height = 0.025
+		)
+	return(a_plt) 
+
+
+} 
+
+
+# Windows is not supported: cellxgene.census
+# Waiting for PuTTY installation...
+
+# # Load libraries
+# library(cellxgene.census)
+# library(tidyverse)
+# library(Seurat)
+
+# # Connect to the CELLxGENE Census
+# census <- open_soma()
+
+# # 2. Gene and Metadata Query
+# # --------------------------
+
+# # Define genes of interest (e.g., T-cell markers)
+# genes_of_interest <- c("CD3D", "CD4", "CD8A", "IL2RA", "FOXP3")
+
+# # Get the Gene Expression SOMA object from the census
+# human_rna <- census$get("census_data")$get("homo_sapiens")$get("ms")$get("RNA")
+
+# # Query for expression data and cell metadata in a single call
+# query <- human_rna$axis_query(
+    # "obs",
+    # value_filter = paste0(
+        # "tissue_general == 'blood' AND ",
+        # "is_primary_data == TRUE"
+    # )
+# )$get(
+    # var_names = genes_of_interest,
+    # obs_column_names = c("cell_type", "dataset_id", "soma_joinid"),
+    # X_name = "normalized"
+# )
+
+# # 3. Data Preparation for Plotting
+# # --------------------------------
+
+# # Extract the expression matrix and metadata
+# expression_matrix <- query$X$get("normalized")$to_sparse()
+# metadata <- query$obs$to_data_frame()
+
+# # Convert sparse matrix to a tidy data frame (tibble)
+# tidy_expression <- expression_matrix %>%
+  # as.matrix() %>%
+  # t() %>%
+  # as_tibble(rownames = "soma_joinid") %>%
+  # mutate(soma_joinid = as.integer(soma_joinid)) %>%
+  # pivot_longer(
+    # cols = -soma_joinid,
+    # names_to = "gene",
+    # values_to = "expression"
+  # )
+
+# # Join expression data with metadata
+# plot_data <- tidy_expression %>%
+  # left_join(metadata, by = "soma_joinid")
+
+# # 4. Generate Violin Plot
+# # -----------------------
+
+# # Create the violin plot with ggplot2
+# violin_plot <- plot_data %>%
+  # ggplot(aes(x = gene, y = expression, fill = cell_type)) +
+  # geom_violin(scale = "width", trim = TRUE) +
+  # facet_wrap(~cell_type, ncol = 3, scales = "free_y") +
+  # labs(
+    # title = "Gene Expression in Blood T-cell Subtypes",
+    # x = "Gene",
+    # y = "Log-transformed Scaled Pseudocounts"
+  # ) +
+  # theme_bw() +
+  # theme(
+    # axis.text.x = element_text(angle = 45, hjust = 1),
+    # strip.background = element_rect(fill = "lightgrey"),
+    # legend.position = "none" # Facets make the legend redundant
+  # )
+
+# print(violin_plot)
+
+
+# # 5. Generate Bubble Plot
+# # -----------------------
+
+# # To use Seurat's DotPlot, we first create a Seurat object.
+# # We need the raw counts for this, so let's quickly query them.
+# raw_counts <- human_rna$axis_query(
+    # "obs",
+    # value_filter = paste0(
+        # "soma_joinid %in% c(",
+        # paste(metadata$soma_joinid, collapse = ","),
+        # ")"
+    # )
+# )$get(
+    # var_names = genes_of_interest,
+    # X_name = "raw"
+# )$X$get("raw")$to_sparse()
+
+# # Create Seurat object
+# # Note: Seurat expects genes as rows and cells as columns
+# seurat_obj <- CreateSeuratObject(
+    # counts = t(raw_counts),
+    # meta.data = metadata %>% column_to_rownames("soma_joinid")
+# )
+# seurat_obj <- SetIdent(seurat_obj, value = "cell_type")
+
+
+# # Create the bubble plot
+# bubble_plot <- DotPlot(
+    # seurat_obj,
+    # features = genes_of_interest
+# ) +
+# labs(
+    # title = "Gene Expression Bubble Plot",
+    # x = "Gene",
+    # y = "Cell Type"
+# ) +
+# theme(
+    # axis.text.x = element_text(angle = 45, hjust = 1)
+# )
+
+# print(bubble_plot)
+
+# # Close the census connection when done
+# census$close()
+

@@ -1,6 +1,6 @@
 {
-	"proposal" : ["CLDN4", "EPHA2", "MMP14"],
+	"proposal" : ["ST14", "DDR1", "ITGA3", "EPHA2", "MMP14", "NECTIN4"],
 	"data_commons" : "../../../000_data_commons/input/",
-	"a_target" : "CLDN4"
+	"a_target" : "ST14"
 }
 

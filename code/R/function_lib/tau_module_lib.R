@@ -22,7 +22,7 @@ plot_tau <- function(tau, x, ci, highlight) {
 		
 	focus_grp <-
 		to_plot |>
-		dplyr::filter(GENEID %in% highlight$GENEID) |>
+		dplyr::filter(SYMBOL %in% highlight$SYMBOL) |>
 		dplyr::arrange(desc(tau_gtex)) |>
 		dplyr::mutate(lbl = SYMBOL)
 
